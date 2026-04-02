@@ -1,0 +1,22 @@
+{
+  "name": "@cacti-bridge/logger",
+  "version": "1.0.0",
+  "description": "Structured pino logger for Cacti Interoperability Bridge",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "clean": "rimraf dist",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "pino": "^9.1.0",
+    "pino-pretty": "^11.0.0",
+    "@cacti-bridge/config": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^20.12.0",
+    "rimraf": "^5.0.5",
+    "typescript": "^5.4.5"
+  }
+}
