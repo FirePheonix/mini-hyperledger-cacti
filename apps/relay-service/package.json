@@ -1,0 +1,41 @@
+{
+  "name": "@cacti-bridge/relay-service",
+  "version": "1.0.0",
+  "description": "Background transfer orchestration relay for Cacti Interoperability Bridge",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "clean": "rimraf dist",
+    "dev": "ts-node -r dotenv/config src/index.ts",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "express-async-errors": "^3.1.1",
+    "uuid": "^9.0.1",
+    "@cacti-bridge/types": "workspace:*",
+    "@cacti-bridge/config": "workspace:*",
+    "@cacti-bridge/logger": "workspace:*",
+    "@cacti-bridge/persistence": "workspace:*",
+    "@cacti-bridge/core": "workspace:*",
+    "@cacti-bridge/policy-engine": "workspace:*",
+    "@cacti-bridge/verifier": "workspace:*",
+    "@cacti-bridge/connector-ethereum": "workspace:*",
+    "@cacti-bridge/connector-fabric": "workspace:*",
+    "@cacti-bridge/connector-mock": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/uuid": "^9.0.8",
+    "@types/node": "^20.12.0",
+    "@vitest/coverage-v8": "^1.5.0",
+    "dotenv": "^16.4.5",
+    "rimraf": "^5.0.5",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.4.5",
+    "vitest": "^1.5.0"
+  }
+}
