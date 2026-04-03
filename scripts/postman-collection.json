@@ -1,0 +1,173 @@
+{
+  "info": {
+    "name": "Cacti Interoperability Bridge",
+    "description": "Complete API collection for the Cacti Interoperability Bridge. Start with POST /transfers to initiate a cross-ledger transfer, then use the relay or POST /:id/process to drive it through the lifecycle.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.0.0"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api/v1", "type": "string" },
+    { "key": "transferId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Transfers",
+      "item": [
+        {
+          "name": "Create Transfer (ETH → Fabric)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 201', () => pm.response.to.have.status(201));", "const json = pm.response.json();", "pm.collectionVariables.set('transferId', json.data.id);", "pm.test('Has id', () => pm.expect(json.data.id).to.be.a('string'));", "pm.test('Status is REQUESTED', () => pm.expect(json.data.status).to.eql('REQUESTED'));"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/transfers",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceLedger\": \"ethereum-mainnet\",\n  \"targetLedger\": \"fabric-network-1\",\n  \"assetId\": \"0xAlice:ETH\",\n  \"assetType\": \"ETH\",\n  \"amount\": \"100\",\n  \"requester\": \"0xAlice\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Transfer (Fabric → ETH)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/transfers",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceLedger\": \"fabric-network-1\",\n  \"targetLedger\": \"ethereum-mainnet\",\n  \"assetId\": \"asset-001\",\n  \"assetType\": \"BOND\",\n  \"amount\": \"10000\",\n  \"requester\": \"org1-alice\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Transfer (ETH → Mock)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/transfers",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceLedger\": \"ethereum-mainnet\",\n  \"targetLedger\": \"mock-chain-1\",\n  \"assetId\": \"0xBob:USDC\",\n  \"assetType\": \"USDC\",\n  \"amount\": \"500\",\n  \"requester\": \"0xBob\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List Transfers",
+          "request": { "method": "GET", "url": "{{baseUrl}}/transfers" }
+        },
+        {
+          "name": "List Transfers (filter by status)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/transfers?status=COMPLETED&limit=10&offset=0" }
+        },
+        {
+          "name": "List Transfers (paginated)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/transfers?limit=2&offset=0" }
+        },
+        {
+          "name": "Get Transfer by ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/transfers/{{transferId}}" }
+        },
+        {
+          "name": "Get Transfer Audit Trail",
+          "request": { "method": "GET", "url": "{{baseUrl}}/transfers/{{transferId}}/audit" }
+        },
+        {
+          "name": "Process Transfer (manual trigger)",
+          "request": { "method": "POST", "url": "{{baseUrl}}/transfers/{{transferId}}/process" }
+        },
+        {
+          "name": "Retry Failed Transfer",
+          "request": { "method": "POST", "url": "{{baseUrl}}/transfers/{{transferId}}/retry" }
+        },
+        {
+          "name": "Rollback Failed Transfer",
+          "request": { "method": "POST", "url": "{{baseUrl}}/transfers/{{transferId}}/rollback" }
+        }
+      ]
+    },
+    {
+      "name": "Connectors",
+      "item": [
+        {
+          "name": "List All Connectors",
+          "request": { "method": "GET", "url": "{{baseUrl}}/connectors" }
+        },
+        {
+          "name": "Get Ethereum Connector Status",
+          "request": { "method": "GET", "url": "{{baseUrl}}/connectors/ethereum-mainnet" }
+        },
+        {
+          "name": "Get Fabric Connector Status",
+          "request": { "method": "GET", "url": "{{baseUrl}}/connectors/fabric-network-1" }
+        },
+        {
+          "name": "Get Mock Connector Status",
+          "request": { "method": "GET", "url": "{{baseUrl}}/connectors/mock-chain-1" }
+        },
+        {
+          "name": "Inspect Asset (Ethereum)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/connectors/ethereum-mainnet/asset/0xAlice:ETH" }
+        },
+        {
+          "name": "Inspect Asset (Fabric)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/connectors/fabric-network-1/asset/asset-001" }
+        }
+      ]
+    },
+    {
+      "name": "Health & Metrics",
+      "item": [
+        {
+          "name": "Health Check",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));", "pm.test('Status ok', () => pm.expect(pm.response.json().status).to.eql('ok'));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+        },
+        {
+          "name": "Liveness Probe",
+          "request": { "method": "GET", "url": "{{baseUrl}}/health/live" }
+        },
+        {
+          "name": "Readiness Probe",
+          "request": { "method": "GET", "url": "{{baseUrl}}/health/ready" }
+        },
+        {
+          "name": "Prometheus Metrics",
+          "request": { "method": "GET", "url": "{{baseUrl}}/metrics" }
+        },
+        {
+          "name": "Metrics JSON",
+          "request": { "method": "GET", "url": "{{baseUrl}}/metrics/json" }
+        }
+      ]
+    },
+    {
+      "name": "Failure Simulation Examples",
+      "description": "These work when the server is started with SIM_* env vars set. See .env.example.",
+      "item": [
+        {
+          "name": "[SIM] Create Transfer (will fail at verifier if SIM_VERIFIER_FAILURE_RATE=1)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/transfers",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceLedger\": \"ethereum-mainnet\",\n  \"targetLedger\": \"fabric-network-1\",\n  \"assetId\": \"0xCharlie:ETH\",\n  \"assetType\": \"ETH\",\n  \"amount\": \"50\",\n  \"requester\": \"0xCharlie\"\n}"
+            }
+          }
+        },
+        {
+          "name": "[SIM] Create Transfer (will fail at mint if SIM_MINT_FAILURE_RATE=1)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/transfers",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceLedger\": \"ethereum-mainnet\",\n  \"targetLedger\": \"mock-chain-1\",\n  \"assetId\": \"0xAlice:USDC\",\n  \"assetType\": \"USDC\",\n  \"amount\": \"200\",\n  \"requester\": \"0xAlice\"\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
