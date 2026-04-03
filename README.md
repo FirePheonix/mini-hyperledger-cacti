@@ -16,6 +16,72 @@ Everything here is fully simulated (no real blockchain nodes required), but the 
 - Exposes Prometheus-compatible metrics and a Swagger UI
 - Ships with Docker Compose for one-command local deployment
 
+
+## Architecture
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│                          Client / Admin                              │
+└─────────────────────────────┬────────────────────────────────────────┘
+                              │ HTTP REST
+┌─────────────────────────────▼────────────────────────────────────────┐
+│                       API Gateway  :3000                             │
+│   POST /transfers   GET /transfers/:id   POST /transfers/:id/retry   │
+│   GET  /health      GET /connectors      GET  /metrics               │
+└──────────┬──────────────────────────────────────┬────────────────────┘
+           │ initiates / queries                  │ reads
+┌──────────▼──────────────────────────────────────▼────────────────────┐
+│                     Transfer Orchestrator (core)                     │
+│  ┌─────────────┐  ┌─────────────────┐  ┌──────────────────────────┐  │
+│  │   Policy    │  │  Proof Verifier │  │  Connector Registry      │  │
+│  │   Engine    │  │  (abstraction)  │  │  (pluggable adapters)    │  │
+│  └─────────────┘  └─────────────────┘  └──────────────────────────┘  │
+└──────────┬───────────────────────────────────────────────────────────┘
+           │ reads/writes
+┌──────────▼───────────────────────────────────────────────────────────┐
+│               SQLite Persistence  (better-sqlite3)                   │
+│              transfers table │ audit_log table                       │
+└──────────────────────────────────────────────────────────────────────┘
+           ▲
+           │ polls (interval)
+┌──────────┴───────────────────────────────────────────────────────────┐
+│                    Relay Worker  :3001                               │
+│         Finds pending transfers → drives them to completion          │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Transfer Lifecycle
+
+```
+REQUESTED
+   │
+   ▼  (policy evaluation)
+POLICY_APPROVED ──── FAILED
+   │
+   ▼  (lock asset on source ledger)
+SOURCE_LOCKED ─────── FAILED
+   │
+   ▼  (generate cross-chain proof)
+PROOF_GENERATED ───── FAILED
+   │
+   ▼  (verify proof)
+VERIFIED ──────────── FAILED
+   │
+   ▼  (mint representation on target ledger)
+TARGET_MINTED ─────── FAILED
+   │
+   ▼  (finalize)
+COMPLETED
+
+FAILED ──────────────► ROLLBACK_PENDING ──► ROLLED_BACK
+       (manual rollback)
+```
+
+---
+
+
 ## Stack
 
 TypeScript · Node.js · pnpm workspaces · Express · better-sqlite3 · Zod · Pino · Vitest · Docker
