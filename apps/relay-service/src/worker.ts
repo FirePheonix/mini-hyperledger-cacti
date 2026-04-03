@@ -47,30 +47,27 @@ export class RelayWorker {
 
     try {
       const pending = this.transferRepo.findPending();
+      const failed = this.transferRepo.findByStatus(TransferStatus.FAILED);
+      const retryable = failed.filter((t) => t.retryCount < config.RELAY_MAX_RETRIES);
 
-      if (pending.length === 0) {
+      if (pending.length === 0 && retryable.length === 0) {
         logger.debug('No pending transfers');
         return;
       }
 
-      logger.info({ count: pending.length }, 'Processing pending transfers');
-      metrics.activeTransfers.set(pending.length);
+      logger.info({ pending: pending.length, retryable: retryable.length }, 'Processing pending transfers');
+      metrics.activeTransfers.set(pending.length + retryable.length);
+
+      for (const transfer of retryable) {
+        logger.warn(
+          { transferId: transfer.id, retryCount: transfer.retryCount },
+          'Retrying failed transfer',
+        );
+        await this.retryWithDelay(transfer.id, config.RELAY_RETRY_DELAY_MS);
+      }
 
       for (const transfer of pending) {
         if (TERMINAL_STATUSES.has(transfer.status)) continue;
-
-        if (transfer.status === TransferStatus.FAILED) {
-          if (transfer.retryCount < config.RELAY_MAX_RETRIES) {
-            await this.retryWithDelay(transfer.id, config.RELAY_RETRY_DELAY_MS);
-          } else {
-            logger.warn(
-              { transferId: transfer.id, retryCount: transfer.retryCount },
-              'Transfer exceeded max retries, leaving in FAILED state',
-            );
-          }
-          continue;
-        }
-
         await this.processOne(transfer.id);
       }
     } catch (err) {

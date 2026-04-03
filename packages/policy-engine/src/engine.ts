@@ -69,19 +69,19 @@ export class PolicyEngine implements IPolicyEngine {
   private evaluateRule(rule: PolicyRule, ctx: PolicyEvaluationContext): RuleResult {
     switch (rule.type) {
       case PolicyType.ALLOWED_PAIRS:
-        return evaluateAllowedPairs(ctx, rule.config as AllowedPairsConfig);
+        return evaluateAllowedPairs(ctx, rule.config as unknown as AllowedPairsConfig);
 
       case PolicyType.MAX_AMOUNT:
-        return evaluateMaxAmount(ctx, rule.config as MaxAmountConfig);
+        return evaluateMaxAmount(ctx, rule.config as unknown as MaxAmountConfig);
 
       case PolicyType.ASSET_TYPE:
-        return evaluateAssetType(ctx, rule.config as AssetTypeConfig);
+        return evaluateAssetType(ctx, rule.config as unknown as AssetTypeConfig);
 
       case PolicyType.CALLER_AUTH:
-        return evaluateCallerAuth(ctx, rule.config as CallerAuthConfig);
+        return evaluateCallerAuth(ctx, rule.config as unknown as CallerAuthConfig);
 
       case PolicyType.RATE_LIMIT:
-        return evaluateRateLimit(ctx, rule.config as RateLimitConfig);
+        return evaluateRateLimit(ctx, rule.config as unknown as RateLimitConfig);
 
       default:
         logger.warn({ ruleType: rule.type }, 'Unknown policy rule type, skipping');

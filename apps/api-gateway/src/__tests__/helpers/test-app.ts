@@ -62,7 +62,7 @@ export function buildTestApp(): {
   sourceConnector.connect();
   targetConnector.connect();
 
-  const app = createApp({ orchestrator, transferRepo, auditRepo });
+  const app = createApp({ orchestrator, transferRepo, auditRepo, registry });
   return { app, orchestrator, sourceConnector, targetConnector };
 }
 

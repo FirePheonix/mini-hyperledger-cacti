@@ -86,8 +86,9 @@ describe('TransferRepository.findByCorrelationId', () => {
 });
 
 describe('TransferRepository.updateStatus', () => {
-  it('updates status and updatedAt', () => {
+  it('updates status and updatedAt', async () => {
     const t = repo.create(baseRequest);
+    await new Promise((r) => setTimeout(r, 5));
     const updated = repo.updateStatus(t.id, TransferStatus.POLICY_APPROVED);
     expect(updated.status).toBe(TransferStatus.POLICY_APPROVED);
     expect(updated.updatedAt).not.toBe(t.updatedAt);

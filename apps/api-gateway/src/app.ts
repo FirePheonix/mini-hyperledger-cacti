@@ -4,7 +4,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import swaggerUi from 'swagger-ui-express';
 import { getConfig } from '@cacti-bridge/config';
-import { TransferOrchestrator } from '@cacti-bridge/core';
+import { TransferOrchestrator, ConnectorRegistry, connectorRegistry as defaultRegistry } from '@cacti-bridge/core';
 import { TransferRepository, AuditRepository } from '@cacti-bridge/persistence';
 import { requestLogger } from './middleware/request-logger';
 import { errorHandler } from './middleware/error-handler';
@@ -18,8 +18,10 @@ export function createApp(deps: {
   orchestrator: TransferOrchestrator;
   transferRepo: TransferRepository;
   auditRepo: AuditRepository;
+  registry?: ConnectorRegistry;
 }): Express {
   const config = getConfig();
+  const registry = deps.registry ?? defaultRegistry;
   const app = express();
 
   app.use(helmet({ contentSecurityPolicy: false }));
@@ -30,8 +32,8 @@ export function createApp(deps: {
   const prefix = config.API_PREFIX;
 
   app.use(`${prefix}/transfers`, createTransferRoutes(deps.orchestrator, deps.auditRepo));
-  app.use(`${prefix}/connectors`, createConnectorRoutes());
-  app.use(`${prefix}/health`, createHealthRoutes());
+  app.use(`${prefix}/connectors`, createConnectorRoutes(registry));
+  app.use(`${prefix}/health`, createHealthRoutes(registry));
   app.use(`${prefix}/metrics`, createMetricsRoutes(deps.transferRepo));
 
   app.use(

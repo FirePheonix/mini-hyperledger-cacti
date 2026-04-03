@@ -1,4 +1,12 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+vi.stubEnv('RELAY_RETRY_DELAY_MS', '100');
+vi.stubEnv('RELAY_MAX_RETRIES', '3');
+vi.stubEnv('RELAY_POLL_INTERVAL_MS', '99999');
+vi.stubEnv('SIM_PROOF_DELAY_MS', '0');
+vi.stubEnv('SIM_VERIFIER_FAILURE_RATE', '0');
+vi.stubEnv('SIM_MINT_FAILURE_RATE', '0');
+vi.stubEnv('SIM_SOURCE_FAILURE_RATE', '0');
 import { RelayWorker } from '../worker';
 import { TransferOrchestrator, ConnectorRegistry } from '@cacti-bridge/core';
 import { getInMemoryDatabase, TransferRepository, AuditRepository } from '@cacti-bridge/persistence';
@@ -6,6 +14,7 @@ import { MockLedgerConnector } from '@cacti-bridge/connector-mock';
 import { PolicyEngine } from '@cacti-bridge/policy-engine';
 import { MockProofVerifier } from '@cacti-bridge/verifier';
 import { PolicyType, TransferStatus } from '@cacti-bridge/types';
+import { resetConfig } from '@cacti-bridge/config';
 import { v4 as uuidv4 } from 'uuid';
 import Database from 'better-sqlite3';
 
@@ -65,6 +74,7 @@ let orchestrator: TransferOrchestrator;
 let transferRepo: TransferRepository;
 
 beforeEach(() => {
+  resetConfig();
   db = getInMemoryDatabase();
   const deps = buildDeps(db);
   orchestrator = deps.orchestrator;

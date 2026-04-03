@@ -128,8 +128,16 @@ export class TransferOrchestrator {
     try {
       if (transfer.sourceLedger && transfer.assetId) {
         const sourceConnector = this.registry.get(transfer.sourceLedger);
-        await sourceConnector.unlockAsset({ assetId: transfer.assetId, transferId });
-        logger.info({ transferId }, 'Source asset unlocked during rollback');
+        try {
+          await sourceConnector.unlockAsset({ assetId: transfer.assetId, transferId });
+          logger.info({ transferId }, 'Source asset unlocked during rollback');
+        } catch (unlockErr) {
+          if (unlockErr instanceof AssetNotFoundError) {
+            logger.info({ transferId }, 'Asset not found during rollback unlock — treating as no-op');
+          } else {
+            throw unlockErr;
+          }
+        }
       }
 
       transfer = this.transition(transfer, TransferStatus.ROLLED_BACK);

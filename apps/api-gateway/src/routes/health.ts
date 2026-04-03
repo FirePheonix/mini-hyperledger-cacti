@@ -1,13 +1,13 @@
 import { Router } from 'express';
-import { connectorRegistry } from '@cacti-bridge/core';
+import { ConnectorRegistry, connectorRegistry as defaultRegistry } from '@cacti-bridge/core';
 
 const startTime = Date.now();
 
-export function createHealthRoutes(): Router {
+export function createHealthRoutes(registry: ConnectorRegistry = defaultRegistry): Router {
   const router = Router();
 
   router.get('/', (_req, res) => {
-    const statuses = connectorRegistry.getAllStatuses();
+    const statuses = registry.getAllStatuses();
     const allConnected = statuses.every((s) => s.connected);
 
     res.status(allConnected ? 200 : 503).json({
@@ -27,7 +27,7 @@ export function createHealthRoutes(): Router {
   });
 
   router.get('/ready', (_req, res) => {
-    const statuses = connectorRegistry.getAllStatuses();
+    const statuses = registry.getAllStatuses();
     const allConnected = statuses.every((s) => s.connected);
     res.status(allConnected ? 200 : 503).json({
       status: allConnected ? 'ready' : 'not-ready',

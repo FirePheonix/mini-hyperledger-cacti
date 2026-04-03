@@ -1,3 +1,5 @@
+import type { TransactionProof } from './proof';
+
 export enum LedgerType {
   ETHEREUM = 'ETHEREUM',
   FABRIC = 'FABRIC',

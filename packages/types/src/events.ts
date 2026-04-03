@@ -14,7 +14,7 @@ export enum BridgeEventType {
   CONNECTOR_ERROR = 'connector:error',
 }
 
-export interface TransferEventPayload {
+export interface TransferEventPayload extends Record<string, unknown> {
   transferId: string;
   status: string;
   sourceLedger: string;
@@ -22,7 +22,7 @@ export interface TransferEventPayload {
   metadata?: Record<string, unknown>;
 }
 
-export interface ConnectorEventPayload {
+export interface ConnectorEventPayload extends Record<string, unknown> {
   ledgerId: string;
   ledgerType: string;
   message?: string;

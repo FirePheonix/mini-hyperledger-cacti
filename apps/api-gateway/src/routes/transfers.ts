@@ -36,7 +36,7 @@ export function createTransferRoutes(
   });
 
   router.get('/', validateQuery(ListTransfersSchema), async (req, res) => {
-    const query = req.query as z.infer<typeof ListTransfersSchema>;
+    const query = req.query as unknown as z.infer<typeof ListTransfersSchema>;
     const result = orchestrator.listTransfers({
       status: query.status as TransferStatus | undefined,
       sourceLedger: query.sourceLedger,
