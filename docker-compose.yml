@@ -1,0 +1,82 @@
+version: '3.9'
+
+x-common-env: &common-env
+  NODE_ENV: ${NODE_ENV:-development}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  DB_PATH: /app/data/bridge.db
+  ETH_LEDGER_ID: ${ETH_LEDGER_ID:-ethereum-mainnet}
+  FABRIC_LEDGER_ID: ${FABRIC_LEDGER_ID:-fabric-network-1}
+  MOCK_LEDGER_ID: ${MOCK_LEDGER_ID:-mock-chain-1}
+  POLICY_MAX_TRANSFER_AMOUNT: ${POLICY_MAX_TRANSFER_AMOUNT:-1000000}
+  POLICY_ALLOWED_PAIRS: ${POLICY_ALLOWED_PAIRS:-ethereum-mainnet:fabric-network-1,fabric-network-1:ethereum-mainnet,ethereum-mainnet:mock-chain-1,mock-chain-1:ethereum-mainnet,fabric-network-1:mock-chain-1}
+  POLICY_ALLOWED_ASSET_TYPES: ${POLICY_ALLOWED_ASSET_TYPES:-ETH,USDC,BOND,EQUITY,TOKEN}
+  POLICY_ALLOWED_CALLERS: ${POLICY_ALLOWED_CALLERS:-*}
+  METRICS_ENABLED: ${METRICS_ENABLED:-true}
+  SIM_PROOF_DELAY_MS: ${SIM_PROOF_DELAY_MS:-0}
+  SIM_VERIFIER_FAILURE_RATE: ${SIM_VERIFIER_FAILURE_RATE:-0}
+  SIM_MINT_FAILURE_RATE: ${SIM_MINT_FAILURE_RATE:-0}
+  SIM_SOURCE_FAILURE_RATE: ${SIM_SOURCE_FAILURE_RATE:-0}
+  ETH_INITIAL_BALANCES: '{"0xAlice":{"ETH":"1000","USDC":"50000"},"0xBob":{"ETH":"500","USDC":"25000"},"0xCharlie":{"ETH":"2000","USDC":"100000"}}'
+  FABRIC_INITIAL_ASSETS: '[{"id":"asset-001","type":"BOND","owner":"org1-alice","value":"10000"},{"id":"asset-002","type":"EQUITY","owner":"org1-bob","value":"5000"},{"id":"asset-003","type":"BOND","owner":"org1-charlie","value":"20000"}]'
+
+services:
+  api-gateway:
+    build:
+      context: .
+      dockerfile: apps/api-gateway/Dockerfile
+    container_name: cacti-bridge-api
+    ports:
+      - "${API_PORT:-3000}:3000"
+    environment:
+      <<: *common-env
+      API_PORT: 3000
+      API_HOST: 0.0.0.0
+      API_PREFIX: /api/v1
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://localhost:8080}
+    volumes:
+      - bridge-data:/app/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/v1/health/live"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+    networks:
+      - bridge-net
+
+  relay-service:
+    build:
+      context: .
+      dockerfile: apps/relay-service/Dockerfile
+    container_name: cacti-bridge-relay
+    ports:
+      - "${RELAY_PORT:-3001}:3001"
+    environment:
+      <<: *common-env
+      RELAY_PORT: 3001
+      RELAY_POLL_INTERVAL_MS: ${RELAY_POLL_INTERVAL_MS:-5000}
+      RELAY_MAX_RETRIES: ${RELAY_MAX_RETRIES:-3}
+      RELAY_RETRY_DELAY_MS: ${RELAY_RETRY_DELAY_MS:-2000}
+    volumes:
+      - bridge-data:/app/data
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+    networks:
+      - bridge-net
+
+volumes:
+  bridge-data:
+    driver: local
+
+networks:
+  bridge-net:
+    driver: bridge
